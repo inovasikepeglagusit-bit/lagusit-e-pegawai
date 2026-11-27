@@ -1,5 +1,5 @@
 // ── SKP (Sasaran Kinerja Pegawai): tab di menu Penilaian Kinerja ──
-const SKP_BADGE = { 'Draf': 'wait', 'Diajukan': 'wait', 'Diverifikasi': 'wait', 'Menunggu pengesahan': 'wait', 'Disahkan': 'ok', 'Ditolak': 'no', 'Dicabut': 'no', 'Dibatalkan': 'no' };
+const SKP_BADGE = { 'Draf': 'wait', 'Diajukan': 'wait', 'Diverifikasi': 'ok' };
 const skpNilaiAsli = RENDER.nilai;
 RENDER.nilai = async () => {
   S.nt = S.nt || 'periode';
@@ -81,8 +81,7 @@ async function skpBuka(id) {
   if (x.bolehAjukan) btn.push('<button class="btn-o" onclick="skpAjukan()"><i class="bi bi-send"></i> Ajukan ke Pejabat Penilai</button>');
   if (x.bolehHasil) btn.push('<button class="btn-x" onclick="skpVerifikasi()"><i class="bi bi-check2-square"></i> Verifikasi</button>');
   if (x.bolehKembalikan) btn.push('<button class="btn-o" onclick="skpKembalikan()"><i class="bi bi-arrow-counterclockwise"></i> Kembalikan</button>');
-  if (x.bolehTte) btn.push('<button class="btn-x" onclick="skpTte()"><i class="bi bi-patch-check"></i> Ajukan pengesahan elektronik</button>');
-  btn.push('<button class="btn-o" onclick="skpPratinjau()"><i class="bi bi-eye"></i> Pratinjau</button>'); btn.push('<button class="btn-o" onclick="skpCetak()"><i class="bi bi-printer"></i> Cetak</button>'); if (x.TteStatus === 'Disahkan' || x.Status === 'Disahkan') btn.push(`<button class="btn-o" onclick="tteCetak('${x.TteID}')"><i class="bi bi-patch-check"></i> Cetak versi sah</button>`);
+  btn.push('<button class="btn-o" onclick="skpPratinjau()"><i class="bi bi-eye"></i> Pratinjau</button>'); btn.push('<button class="btn-o" onclick="skpCetak()"><i class="bi bi-printer"></i> Cetak</button>');
   if (x.bolehHapus) btn.push('<button class="btn-o" onclick="skpHapus()"><i class="bi bi-trash"></i> Hapus</button>');
   $('app-container').innerHTML = `${skpTab()}<section class="card-x mb-3"><div class="d-flex flex-wrap gap-2 align-items-center"><div class="grow"><h3 class="jd mb-1">SKP Triwulan ${x.Triwulan} · ${x.Tahun}</h3><div class="small"><b>${esc(x.Pegawai.Nama)}</b> · ${esc(x.Pegawai.Jabatan)} <span class="badge-x ${SKP_BADGE[x.Status] || 'wait'}">${esc(x.Status)}</span></div><div class="muted small">Pejabat Penilai: ${esc(x.PenilaiNama)}</div></div><button class="btn-o" onclick="skpHalaman()"><i class="bi bi-arrow-left"></i> Kembali</button></div>
   ${I.dikembalikan && x.Dasar === 'Draf' ? `<div class="alert alert-warning mt-3 mb-0 small"><b>Dikembalikan oleh ${esc(I.dikembalikan.oleh)}:</b> ${esc(I.dikembalikan.catatan)}</div>` : ''}</section>
@@ -102,7 +101,7 @@ async function skpVerifikasi() {
 function skpKembalikan() { askReason('Kembalikan SKP ke pegawai', async a => { const r = await call('kembalikanSkp', S.sk.ID, a); if (r) { toast(r.message); skpBuka(S.sk.ID); } }); }
 function skpHapus() { askReason('Hapus SKP', async a => { const r = await call('hapusSkp', S.sk.ID); if (r) { toast(r.message); skpHalaman(); } }); }
 
-// ── Cetak & pengesahan ──
+// ── Cetak ──
 const skpH = (s) => esc(s || '').replace(/\n/g, '<br>');
 function skpDokumen(x, c) {
   const I = x.Isi, H = I.hasil || {}, P = x.Pegawai, J = x.PenilaiData, L = 'class="l" style="text-align:left;vertical-align:top"';
@@ -129,11 +128,6 @@ function skpPraUraian() {
 function skpCetak() { cetakForm('SKP', 'skpCetakGo'); }
 async function skpCetakGo(e) {
   e.preventDefault(); const c = cetakAmbil(); if (!c) return; const x = S.sk;
-  if (c.tte) return toast('Pengesahan elektronik SKP diajukan lewat tombol “Ajukan pengesahan elektronik” setelah diverifikasi.', 'warning');
   closeModal(); cetakBuka('SKP ' + x.Pegawai.Nama + ' TW' + x.Triwulan + ' ' + x.Tahun, skpDokumen(x, c), false);
-}
-async function skpTte() {
-  const x = S.sk; if (!(await skpSimpan(true))) return; const r2 = await call('getSkp', x.ID); if (!r2) return; S.sk = r2.data;
-  await cetakAtauTte({ tte: x.Penilai, ttd: '' }, 'SKP ' + x.Pegawai.Nama + ' TW' + x.Triwulan + ' ' + x.Tahun, 'SKP', false, skpDokumen(S.sk, { ttd: '' }), { Nomor: '', Ref: 'skp:' + x.ID, sesudah: async t => { await call('kaitkanTteSkp', x.ID, t.ID); } });
 }
 (window.MOD = window.MOD || []).push('Skp');

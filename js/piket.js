@@ -153,22 +153,22 @@ async function ptSimpanGrid() {
 const cetakIngat = () => { try { return JSON.parse(localStorage.getItem('lagusit_cetak') || '{}'); } catch (e) { return {}; } };
 async function cetakForm(judul, fn, opsi) {
   window.__pra = false; window.__kop = null; await muatKop();
-  const c = cetakIngat(), boleh = S.user.roles.some(r => r !== 'Pegawai');
-  openModal('Cetak ' + judul, `<form onsubmit="${fn}(event)">${kopPilihUi(opsi)}${boleh ? `<div class="mb-3"><div class="lbl">Cara pengesahan</div><label class="d-flex gap-2 align-items-start mb-1"><input type="radio" name="czm" value="manual" checked onchange="tteModeUbah()"> <span>Cetak dengan kolom tanda tangan manual</span></label><label class="d-flex gap-2 align-items-start"><input type="radio" name="czm" value="tte" onchange="tteModeUbah()"> <span>Ajukan pengesahan elektronik (QR): dokumen dikirim ke pejabat, dicetak setelah disahkan</span></label></div><div id="czt" class="mb-3" hidden><label class="lbl" for="czs">Pejabat penandatangan *</label><select id="czs" class="form-select"><option value="">Memuat daftar pejabat...</option></select></div>` : ''}<div id="czman"><div class="row g-3"><div class="col-md-6"><label class="lbl" for="cz1">Tempat penandatanganan</label><input id="cz1" class="form-control" maxlength="60" value="${esc(c.tempat || '')}" placeholder="Kota"></div><div class="col-md-6"><label class="lbl" for="cz2">Tanggal</label><input id="cz2" type="date" class="form-control" value="${today()}"></div>
+  const c = cetakIngat();
+  openModal('Cetak ' + judul, `<form onsubmit="${fn}(event)">${kopPilihUi(opsi)}<div id="czman"><div class="row g-3"><div class="col-md-6"><label class="lbl" for="cz1">Tempat penandatanganan</label><input id="cz1" class="form-control" maxlength="60" value="${esc(c.tempat || '')}" placeholder="Kota"></div><div class="col-md-6"><label class="lbl" for="cz2">Tanggal</label><input id="cz2" type="date" class="form-control" value="${today()}"></div>
   <div class="col-md-6"><label class="lbl" for="cz3">Jabatan penandatangan</label><input id="cz3" class="form-control" maxlength="60" value="${esc(c.jabatan || 'KEPALA')}"></div><div class="col-md-6"><label class="lbl" for="cz4">Nama pejabat</label><input id="cz4" class="form-control" maxlength="80" value="${esc(c.nama || '')}"></div><div class="col-12"><label class="lbl" for="cz5">NIP (opsional)</label><input id="cz5" class="form-control" maxlength="30" value="${esc(c.nip || '')}"></div></div></div><div class="text-end mt-3"><button type="button" class="btn-o" data-bs-dismiss="modal">Batal</button> <button type="button" class="btn-o" onclick="cetakPra()"><i class="bi bi-eye"></i> Pratinjau</button> <button id="czb" class="btn-x" type="submit"><i class="bi bi-printer"></i> Cetak</button></div></form>`);
 }
-/** Tombol Pratinjau pada jendela cetak: mengirim formulir dalam mode pratinjau (tanpa pengajuan pengesahan, tanpa membuka jendela cetak). */
+/** Tombol Pratinjau pada jendela cetak: mengirim formulir dalam mode pratinjau (tanpa membuka jendela cetak). */
 function cetakPra() { window.__pra = true; document.querySelector('#mdlB form').requestSubmit(); }
 function cetakAmbil() {
   kopPilihBaca();
   if (window.__pra) return { ttd: PRA_TTD };
-  const m = document.querySelector('[name=czm]:checked');
-  if (m && m.value === 'tte') { const e = $('czs').value; if (!e) { toast('Pilih pejabat penandatangan.', 'warning'); return null; } try { localStorage.setItem('lagusit_tte_pj', e); } catch (x) {} return { tte: e, ttd: '' }; }
   const c = { tempat: $('cz1').value.trim(), tgl: $('cz2').value, jabatan: $('cz3').value.trim(), nama: $('cz4').value.trim(), nip: $('cz5').value.trim() };
   try { localStorage.setItem('lagusit_cetak', JSON.stringify({ tempat: c.tempat, jabatan: c.jabatan, nama: c.nama, nip: c.nip })); } catch (e) {}
   const t = c.tgl ? Number(c.tgl.slice(8)) + ' ' + NM[Number(c.tgl.slice(5, 7)) - 1] + ' ' + c.tgl.slice(0, 4) : '';
   return Object.assign(c, { ttd: `<div class="ttd"><div>${esc(c.tempat ? c.tempat + ', ' : '')}${esc(t)}</div><div>${esc(c.jabatan.toUpperCase())}</div><div class="sp"></div><b>${esc(c.nama.toUpperCase())}</b>${c.nip ? `<div>NIP. ${esc(c.nip)}</div>` : ''}</div>` });
 }
+/** Cetak dokumen dengan kolom tanda tangan manual. jenis dipertahankan agar pemanggil lama tetap seragam. */
+async function cetakDok(c, judul, jenis, potret, isi) { return cetakBuka(judul, isi, potret); }
 async function cetakBuka(judul, isi, potret, opsi) {
   if (window.__pra) { window.__pra = false; await new Promise(r => setTimeout(r, 450)); return pratinjauDok(judul, isi, potret); }
   await muatKop(); const kopStr = kopTerpilihHtml(opsi), w = window.open('', '_blank'); if (!w) { toast('Pop-up diblokir peramban. Izinkan pop-up untuk mencetak.', 'warning'); return; }
@@ -178,7 +178,7 @@ function ptCetak() { cetakForm('jadwal petugas apel', 'ptCetakGo'); }
 async function ptCetakGo(e) {
   e.preventDefault(); const c = cetakAmbil(); if (!c) return; const d = S.pt, kol = ptKolom(), b = S.ptb; closeModal();
   const baris = d.grid.hari.map((tgl, i) => `<tr><td>${i + 1}</td><td>${esc(HARI_PANJANG[new Date(tgl + 'T00:00:00').getDay()])}, ${Number(tgl.slice(8))} ${NM[Number(tgl.slice(5, 7)) - 1]} ${tgl.slice(0, 4)}</td>${kol.map(p => { if (!d.grid.aktif[tgl].includes(p.ID)) return '<td>—</td>'; const v = ptNilai(tgl, p.ID); return `<td>${esc(p.Nama === 'Pembina Apel' && v.Jabatan ? v.Jabatan.toUpperCase() : v.Nama || '')}</td>`; }).join('')}</tr>`).join('');
-  await cetakAtauTte(c, 'Jadwal petugas apel ' + b, 'Jadwal Petugas Apel', false, `<h2>JADWAL PETUGAS APEL PEGAWAI ${esc((TP.instansi || '').toUpperCase())}<br>BULAN ${esc(NM[Number(b.slice(5)) - 1].toUpperCase())} TAHUN ${b.slice(0, 4)}</h2><table><thead><tr><th>No</th><th>Hari / Tanggal</th>${kol.map(p => `<th>${esc(p.Nama)}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table><p class="cat"><b>Catatan :</b><br>Petugas yang berhalangan jadwal apel menghubungi Sub Bagian Tata Usaha H-1 dan mencari petugas pengganti</p>${c.ttd}`);
+  await cetakDok(c, 'Jadwal petugas apel ' + b, 'Jadwal Petugas Apel', false, `<h2>JADWAL PETUGAS APEL PEGAWAI ${esc((TP.instansi || '').toUpperCase())}<br>BULAN ${esc(NM[Number(b.slice(5)) - 1].toUpperCase())} TAHUN ${b.slice(0, 4)}</h2><table><thead><tr><th>No</th><th>Hari / Tanggal</th>${kol.map(p => `<th>${esc(p.Nama)}</th>`).join('')}</tr></thead><tbody>${baris}</tbody></table><p class="cat"><b>Catatan :</b><br>Petugas yang berhalangan jadwal apel menghubungi Sub Bagian Tata Usaha H-1 dan mencari petugas pengganti</p>${c.ttd}`);
 }
 function pkCetak() { cetakForm('roster piket', 'pkCetakGo'); }
 async function pkCetakGo(e) {
@@ -186,7 +186,7 @@ async function pkCetakGo(e) {
   const tabel = kel => { const J = d.jenis.filter(j => j.Kelompok === kel), tg = kel === 'Libur' ? d.libur : hariBulan(b); if (!tg.length) return '';
     const isi = J.map((j, gi) => { const ids = pkAnggota(j.ID); if (!ids.length) return ''; return `<tr><td class="g" colspan="${tg.length + 3}">${'ABCDEFG'[gi]}. ${esc(j.Nama.toUpperCase())}</td></tr>` + ids.map((id, i) => `<tr><td>${i + 1}</td><td class="l">${esc(pkNama(id))}</td><td>${esc((d.pegawai.find(p => p.ID === id) || {}).Jabatan || '')}</td>${tg.map(t => { const k = t + '|' + j.ID, ada = (cur.sel[k] || []).includes(id); return `<td class="${d.libur.includes(t) ? 'm' : ''}">${ada ? pkKodeCetak(j, cur.ses[k + '|' + id]) : ''}</td>`; }).join('')}</tr>`).join(''); }).join('');
     return isi ? `<table><thead><tr><th>No</th><th>Nama petugas</th><th>Jabatan</th>${tg.map(t => `<th class="${d.libur.includes(t) ? 'm' : ''}">${kel === 'Libur' ? t.slice(8) + '-' + t.slice(5, 7) : Number(t.slice(8))}</th>`).join('')}</tr></thead><tbody>${isi}</tbody></table>` : ''; };
-  await cetakAtauTte(c, 'Roster piket ' + b, 'Roster Piket', false, `<h2>DAFTAR NAMA PETUGAS PERWIRA PIKET, PIKET DAN PEMBANTU JAGA<br>${esc((TP.instansi || '').toUpperCase())} BULAN ${esc(NM[Number(b.slice(5)) - 1].toUpperCase())} ${b.slice(0, 4)}</h2>${tabel('Malam')}<p class="cat">M : Piket malam · P : Pagi · S : Sore · ${PK_CEK} : Bertugas · Keesokan harinya petugas piket dan bantuan jaga ${esc(d.lepasKet)}; Perwira Piket tetap hadir.</p>${tabel('Libur') ? `<h2 style="margin-top:16px">DAFTAR NAMA PETUGAS PERWIRA PIKET, PIKET DAN PEMBANTU JAGA PADA HARI LIBUR</h2>${tabel('Libur')}` : ''}${c.ttd}`);
+  await cetakDok(c, 'Roster piket ' + b, 'Roster Piket', false, `<h2>DAFTAR NAMA PETUGAS PERWIRA PIKET, PIKET DAN PEMBANTU JAGA<br>${esc((TP.instansi || '').toUpperCase())} BULAN ${esc(NM[Number(b.slice(5)) - 1].toUpperCase())} ${b.slice(0, 4)}</h2>${tabel('Malam')}<p class="cat">M : Piket malam · P : Pagi · S : Sore · ${PK_CEK} : Bertugas · Keesokan harinya petugas piket dan bantuan jaga ${esc(d.lepasKet)}; Perwira Piket tetap hadir.</p>${tabel('Libur') ? `<h2 style="margin-top:16px">DAFTAR NAMA PETUGAS PERWIRA PIKET, PIKET DAN PEMBANTU JAGA PADA HARI LIBUR</h2>${tabel('Libur')}` : ''}${c.ttd}`);
 }
 
 function ptOtomatis() {

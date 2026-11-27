@@ -86,7 +86,7 @@ function brCetak() { if (!S.bd.daftar.length) return toast('Tidak ada tautan pad
 async function brCetakGo(e) {
   e.preventDefault(); const c = cetakAmbil(); if (!c) return; closeModal(); const d = S.bd, f = S.bf, per = d.platform.filter(p => d.perPlatform[p]);
   const judul = 'Laporan link berita ' + brPeriodeTeks(f);
-  await cetakAtauTte(c, judul, 'Laporan Link Berita', true, `<h2>LAPORAN PUBLIKASI DAN PEMBERITAAN<br>${esc((TP.instansi || '').toUpperCase())}<br>PERIODE: ${esc(brPeriodeTeks(f).toUpperCase())}</h2>
+  await cetakDok(c, judul, 'Laporan Link Berita', true, `<h2>LAPORAN PUBLIKASI DAN PEMBERITAAN<br>${esc((TP.instansi || '').toUpperCase())}<br>PERIODE: ${esc(brPeriodeTeks(f).toUpperCase())}</h2>
   <p style="margin:6px 0 4px"><b>Rekap per platform</b>${f.kegiatan ? ' · Kegiatan: ' + esc(f.kegiatan) : ''}</p><table><thead><tr><th>Platform</th><th>Jumlah tautan</th></tr></thead><tbody>${per.map(p => `<tr><td class="l">${esc(p)}</td><td>${d.perPlatform[p]}</td></tr>`).join('')}<tr><td class="l"><b>Total</b></td><td><b>${d.total}</b></td></tr></tbody></table>
   <p style="margin:10px 0 4px"><b>Daftar tautan</b></p><table><thead><tr><th>No</th><th>Tanggal</th><th>Platform</th><th>Judul / keterangan</th><th>Tautan</th></tr></thead><tbody>${d.daftar.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(tglIndo(x.Tanggal))}</td><td>${esc(x.Platform)}</td><td class="l">${esc(x.Judul)}${x.Kegiatan ? `<br><i>${esc(x.Kegiatan)}</i>` : ''}</td><td class="l" style="word-break:break-all;font-size:9px">${esc(x.URL)}</td></tr>`).join('')}</tbody></table>${d.terpotong ? '<p>Catatan: hanya 1.000 tautan teratas yang dimuat. Persempit periode untuk laporan lengkap.</p>' : ''}${c.ttd}`);
 }

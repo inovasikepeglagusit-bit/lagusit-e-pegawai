@@ -1,7 +1,7 @@
-// ── Nota Dinas & SK: penyusun yang ditunjuk Super Admin menyusun dokumen berstruktur; nomor dari register Nomor Surat; pengesahan lewat menu Pengesahan ──
+// ── Nota Dinas & SK: penyusun yang ditunjuk Super Admin menyusun dokumen berstruktur; nomor dari register Nomor Surat ──
 Object.assign(TITLES, { dokumen: 'Nota Dinas & SK' }); Object.assign(ICONS, { dokumen: 'bi-file-earmark-text' });
-Object.assign(KATA, { dokumen: 'nota dinas sk surat keputusan panitia upacara apel lampiran petugas penomoran surat pengesahan' }); Object.assign(TILE, { dokumen: 'Nota Dinas & SK' });
-const DK_STAT = { 'Draf': 'wait', 'Bernomor': 'wait', 'Menunggu pengesahan': 'wait', 'Disahkan': 'ok', 'Ditolak': 'no', 'Dicabut': 'no', 'Dibatalkan': 'no' };
+Object.assign(KATA, { dokumen: 'nota dinas sk surat keputusan panitia upacara apel lampiran petugas penomoran surat' }); Object.assign(TILE, { dokumen: 'Nota Dinas & SK' });
+const DK_STAT = { 'Draf': 'wait', 'Bernomor': 'ok' };
 const DK_TEMPLATE = { // hanya judul kolom; isi diisi penyusun
   'Penanggung jawab dan kegiatan': ['No', 'Penanggung Jawab', 'Kegiatan', 'Jadwal', 'Keterangan'],
   'Susunan tim / panitia': ['No', 'Kedudukan dalam Tim', 'Nama', 'Jabatan'],
@@ -15,14 +15,14 @@ const dkBaris = (v) => String(v || '').split('\n').map(x => x.trim()).filter(Boo
 RENDER.dokumen = async () => {
   const f = S.dkf = S.dkf || { jenis: '', status: '', cari: '' };
   const r = await call('getDokumen', f); if (!r) return; S.dkd = r.data; const d = r.data;
-  const sts = ['Draf', 'Bernomor', 'Menunggu pengesahan', 'Disahkan', 'Ditolak', 'Dicabut', 'Dibatalkan'];
-  $('app-container').innerHTML = `<div class="dk"><section class="card-x mb-3"><div class="d-flex flex-wrap align-items-center gap-2"><div class="grow"><h3 class="jd mb-1">Nota Dinas & Surat Keputusan</h3><p class="muted small mb-0">${d.tulis ? 'Susun Nota Dinas (dapat ditautkan ke kegiatan di Kalender dan dilengkapi lampiran petugas) atau SK dengan lampiran fleksibel. Nomor diambil dari register Nomor Surat; pengesahan lewat menu Pengesahan.' : 'Anda dapat melihat dan mencetak dokumen. Penyusunan dilakukan penyusun yang ditunjuk Super Admin.'}</p></div>
+  const sts = ['Draf', 'Bernomor'];
+  $('app-container').innerHTML = `<div class="dk"><section class="card-x mb-3"><div class="d-flex flex-wrap align-items-center gap-2"><div class="grow"><h3 class="jd mb-1">Nota Dinas & Surat Keputusan</h3><p class="muted small mb-0">${d.tulis ? 'Susun Nota Dinas (dapat ditautkan ke kegiatan di Kalender dan dilengkapi lampiran petugas) atau SK dengan lampiran fleksibel. Nomor diambil dari register Nomor Surat; dokumen dicetak lalu ditandatangani.' : 'Anda dapat melihat dan mencetak dokumen. Penyusunan dilakukan penyusun yang ditunjuk Super Admin.'}</p></div>
   ${d.tulis ? '<button class="btn-x" onclick="dkBaru(\'Nota Dinas\')"><i class="bi bi-plus-lg"></i> Nota Dinas</button><button class="btn-x" onclick="dkBaru(\'SK\')"><i class="bi bi-plus-lg"></i> SK</button><button class="btn-x" onclick="dkBaru(\'Surat\')"><i class="bi bi-plus-lg"></i> Surat bebas</button>' : ''}${d.admin ? '<button class="btn-o" onclick="dkPetugas()"><i class="bi bi-person-gear"></i> Penyusun</button>' : ''}</div></section>
   <section class="card-x"><div class="row g-2 mb-3"><div class="col-md-3"><select id="dkj" class="form-select" onchange="dkCari()" aria-label="Jenis"><option value="">Semua jenis</option>${d.jenis.map(j => `<option ${f.jenis === j ? 'selected' : ''}>${j}</option>`).join('')}</select></div><div class="col-md-3"><select id="dks" class="form-select" onchange="dkCari()" aria-label="Status"><option value="">Semua status</option>${sts.map(j => `<option ${f.status === j ? 'selected' : ''}>${j}</option>`).join('')}</select></div><div class="col-md-6"><input id="dkq" class="form-control" placeholder="Cari judul, nomor, penyusun..." value="${esc(f.cari || '')}" onkeydown="if(event.key==='Enter')dkCari()" aria-label="Cari"></div></div>
-  ${d.daftar.length ? `<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Dokumen</th><th>Nomor</th><th>Status</th><th>Penyusun</th><th></th></tr></thead><tbody>${d.daftar.map((x, i) => `<tr><td><b>${esc(x.Judul)}</b><div class="muted small">${esc(x.Jenis)}${x.Hal && x.Hal !== x.Judul ? ' · ' + esc(x.Hal) : ''}</div></td><td class="nw">${x.Nomor ? esc(x.Nomor) : '<span class="muted">Belum</span>'}</td><td><span class="badge-x ${DK_STAT[x.Status] || 'wait'}">${esc(x.Status)}</span>${x.Penandatangan ? `<div class="muted small">${esc(x.Penandatangan)}</div>` : ''}</td><td class="small">${esc(x.Pembuat)}</td><td class="nw">
-  <button class="btn-o sm" onclick="dkPra('${x.ID}')" title="Pratinjau"><i class="bi bi-eye"></i></button><button class="btn-o sm" onclick="dkCetak('${x.ID}')" title="Cetak"><i class="bi bi-printer"></i></button>${x.TteStatus === 'Disahkan' && x.TteID ? `<button class="btn-o sm" onclick="tteCetak('${x.TteID}')" title="Cetak versi sah"><i class="bi bi-patch-check"></i></button>` : ''}
-  ${d.tulis && !x.Terkunci && (d.admin || x.PembuatEmail === S.user.email) ? `<button class="btn-o sm" onclick="dkUbah('${x.ID}')" title="Ubah"><i class="bi bi-pencil"></i></button>` : ''}${d.tulis && !x.Nomor && (d.admin || x.PembuatEmail === S.user.email) ? `<button class="btn-o sm" onclick="dkNomor('${x.ID}')" title="Ambil nomor"><i class="bi bi-hash"></i></button>` : ''}
-  ${d.tulis && !x.Terkunci && (d.admin || x.PembuatEmail === S.user.email) && (d.admin || !x.Nomor) ? `<button class="btn-o sm" onclick="dkHapus('${x.ID}')" title="Hapus"><i class="bi bi-trash"></i></button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted py-3 mb-0">Belum ada dokumen.</p>'}
+  ${d.daftar.length ? `<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Dokumen</th><th>Nomor</th><th>Status</th><th>Penyusun</th><th></th></tr></thead><tbody>${d.daftar.map((x, i) => `<tr><td><b>${esc(x.Judul)}</b><div class="muted small">${esc(x.Jenis)}${x.Hal && x.Hal !== x.Judul ? ' · ' + esc(x.Hal) : ''}</div></td><td class="nw">${x.Nomor ? esc(x.Nomor) : '<span class="muted">Belum</span>'}</td><td><span class="badge-x ${DK_STAT[x.Status] || 'wait'}">${esc(x.Status)}</span></td><td class="small">${esc(x.Pembuat)}</td><td class="nw">
+  <button class="btn-o sm" onclick="dkPra('${x.ID}')" title="Pratinjau"><i class="bi bi-eye"></i></button><button class="btn-o sm" onclick="dkCetak('${x.ID}')" title="Cetak"><i class="bi bi-printer"></i></button>
+  ${d.tulis && (d.admin || x.PembuatEmail === S.user.email) ? `<button class="btn-o sm" onclick="dkUbah('${x.ID}')" title="Ubah"><i class="bi bi-pencil"></i></button>` : ''}${d.tulis && !x.Nomor && (d.admin || x.PembuatEmail === S.user.email) ? `<button class="btn-o sm" onclick="dkNomor('${x.ID}')" title="Ambil nomor"><i class="bi bi-hash"></i></button>` : ''}
+  ${d.tulis && (d.admin || x.PembuatEmail === S.user.email) && (d.admin || !x.Nomor) ? `<button class="btn-o sm" onclick="dkHapus('${x.ID}')" title="Hapus"><i class="bi bi-trash"></i></button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted py-3 mb-0">Belum ada dokumen.</p>'}
   ${d.total > d.daftar.length ? `<p class="muted small mt-2 mb-0">Menampilkan ${d.daftar.length} dari ${d.total}. Persempit dengan pencarian.</p>` : ''}</section></div>`;
 };
 function dkCari() { Object.assign(S.dkf, { jenis: $('dkj').value, status: $('dks').value, cari: $('dkq').value.trim() }); RENDER.dokumen(); }
@@ -51,6 +51,7 @@ function dkEditor() {
   ${nota ? `${dkTa('dkk', 'Kepada Yth. (satu penerima per baris)', (I.kepada || []).join('\n'), 3)}${dkIn('dkd', 'Dari', I.dari, 'maxlength="200"', 'col-md-6')}${dkIn('dkh', 'Hal *', I.hal, 'maxlength="300"', 'col-md-6')}
   <div class="col-12"><div class="lbl">Isi nota dinas (editor seperti Word)</div><div id="dkrte"></div></div>
   <div class="col-12"><div class="lbl">Rincian kegiatan (Hari/Tanggal, Waktu, Tempat, Pakaian, dst.)</div><div id="dkrin"></div><button type="button" class="btn-o sm mt-1" onclick="dkTambahRin()"><i class="bi bi-plus"></i> Baris rincian</button></div>
+  ${dkTa('dkpn', 'Kalimat penutup', I.penutup, 2, 'Dicetak setelah isi dan rincian, sebelum tanda tangan. Contoh: Demikian disampaikan, atas perhatian dan kerja sama Saudara diucapkan terima kasih.')}
   ${dkTa('dkm', 'Tembusan (satu per baris)', (I.tembusan || []).join('\n'), 2)}
   <div class="col-12"><div class="lbl">Lampiran petugas</div><div class="row g-2 mb-2">${dkIn('dkjl', 'Judul lampiran', I.judulLampiran, 'maxlength="200" placeholder="mis. Personil Apel ..."', 'col-md-6')}<div class="col-md-3"><label class="lbl" for="dktp">Tarik dari jadwal tanggal</label><input id="dktp" type="date" class="form-control"></div><div class="col-md-3 d-flex align-items-end"><button type="button" class="btn-o w-100" onclick="dkTarikPetugas()"><i class="bi bi-cloud-download"></i> Tarik petugas</button></div></div><div id="dkpet"></div><button type="button" class="btn-o sm mt-1" onclick="dkTambahPet()"><i class="bi bi-plus"></i> Baris petugas</button></div>`
   
@@ -67,7 +68,7 @@ function dkKumpul() {
   d.judul = v('dkt').trim(); d.tanggal = v('dkg') || d.tanggal; if (!d.nomor) d.indeks = v('dki'); d.agenda = nota ? v('dka') : '';
   if (d.jenis === 'Surat') { I.html = S.dkr ? S.dkr.get() : ''; Object.assign(I, { kop: $('dskop').checked, kopId: $('dskid').value, kopHtml: dkKopTeks(), kertas: v('dskw'), margin: v('dsmg'), font: v('dsfn'), ukuran: Number(v('dsuk')) }); return; }
   I.tembusan = dkBaris(v('dkm'));
-  if (nota) { I.kepada = dkBaris(v('dkk')); I.dari = v('dkd').trim(); I.hal = v('dkh').trim(); I.isiHtml = S.dkr ? S.dkr.get() : (I.isiHtml || ''); I.paragraf = []; I.penutup = ''; I.judulLampiran = v('dkjl').trim(); }
+  if (nota) { I.kepada = dkBaris(v('dkk')); I.dari = v('dkd').trim(); I.hal = v('dkh').trim(); I.isiHtml = S.dkr ? S.dkr.get() : (I.isiHtml || ''); I.paragraf = []; I.penutup = v('dkpn').trim(); I.judulLampiran = v('dkjl').trim(); }
   else { I.tentang = v('dkta').trim(); I.menimbang = dkBaris(v('dkmb')); I.mengingat = dkBaris(v('dkmg')); I.menetapkan = v('dkme').trim(); I.tempat = v('dktm').trim(); I.tanggalSK = v('dktk'); }
 }
 // daftar bergrid
@@ -134,7 +135,7 @@ async function dkPetugas() {
 async function dkPetugasSimpan(e) { e.preventDefault(); const b = $('dkpb'); busy(b, true); const r = await call('aturPetugasDokumen', Array.from(document.querySelectorAll('[name=dkpt]:checked')).map(x => x.value)); busy(b, false); if (r) { closeModal(); toast(r.message); RENDER.dokumen(); } }
 
 // ── Pratinjau dokumen (tampilan seperti hasil cetak; belum menjadi dokumen resmi) ──
-const PRA_TTD = '<div class="ttd" style="border:1px dashed #888;padding:6px;margin:14px 0 0 auto;width:260px;text-align:center;font-size:10px;color:#555">[ Tempat tanda tangan / blok pengesahan elektronik ber-QR ]</div>';
+const PRA_TTD = '<div class="ttd" style="border:1px dashed #888;padding:6px;margin:14px 0 0 auto;width:260px;text-align:center;font-size:10px;color:#555">[ Tempat tanda tangan ]</div>';
 /** Menampilkan isi dokumen dalam bingkai kertas A4 (iframe tanpa skrip) lengkap dengan kop surat. */
 async function pratinjauDok(judul, isi, potret) {
   await muatKop(); const kopStr = kopTerpilihHtml(); const w = potret ? 794 : 1123;
@@ -147,7 +148,7 @@ const dkBangun = (x, c) => x.Jenis === 'SK' ? dkSK(x, c) : x.Jenis === 'Surat' ?
 function dkPratinjau() { dkKumpul(); const d = S.dk; if (d.jenis === 'Surat') { window.__kop = { pakai: d.isi.kop !== false, id: d.isi.kopId || '' }; window.__kopS = d.isi.kopHtml || ''; } pratinjauDok(d.jenis + (d.judul ? ' — ' + d.judul : ''), dkIsiDokumen({ Jenis: d.jenis, Isi: d.isi, Nomor: d.nomor, Tanggal: d.tanggal }), true); }
 async function dkPra(id) { const r = await call('getDokumenRinci', id); if (r) { dkKopSet(r.data); } if (r) pratinjauDok(r.data.Judul, dkIsiDokumen(r.data), true); }
 
-// ── Cetak / pengesahan ──
+// ── Cetak ──
 const dkAda = (a) => Array.isArray(a) && a.length;
 function dkNota(x, c) {
   const I = x.Isi, no = x.Nomor || '…………………………', kop = (I.kepada || []);
@@ -157,7 +158,7 @@ function dkNota(x, c) {
   const isi = I.isiHtml ? rtBlok(I.isiHtml) : (I.paragraf || []).map(p => `<p style="text-align:justify;text-indent:28px;margin:0 0 8px">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
   const rin = dkAda(I.rincian) ? `<table style="margin:4px 0 8px 28px;width:auto">${I.rincian.map(r => `<tr><td ${T}>${esc(r.k)}</td><td ${T}>:</td><td ${T}>${esc(r.v)}</td></tr>`).join('')}</table>` : '';
   const tm = dkAda(I.tembusan) ? `<div style="margin-top:14px;font-size:11pt"><b>Tembusan:</b><ol style="margin:2px 0;padding-left:20px">${I.tembusan.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>` : '';
-  let h = `<div style="font-size:12pt;line-height:1.4"><div style="text-align:center;font-weight:bold;text-decoration:underline;font-size:13pt">NOTA DINAS</div><div style="text-align:center;margin-bottom:10px">Nomor : ${esc(no)}</div>${hdr}${isi}${rin}${I.isiHtml || !I.penutup ? '' : `<p style="text-align:justify;text-indent:28px;margin:0 0 8px">${esc(I.penutup)}</p>`}${c.ttd}${tm}</div>`;
+  let h = `<div style="font-size:12pt;line-height:1.4"><div style="text-align:center;font-weight:bold;text-decoration:underline;font-size:13pt">NOTA DINAS</div><div style="text-align:center;margin-bottom:10px">Nomor : ${esc(no)}</div>${hdr}${isi}${rin}${I.penutup ? `<p style="text-align:justify;text-indent:28px;margin:6px 0 8px">${esc(I.penutup)}</p>` : ''}${c.ttd}${tm}</div>`;
   if (dkAda(I.lampiran)) h += `<div style="page-break-before:always;font-size:12pt;line-height:1.5"><div style="text-align:center;font-weight:bold;margin-bottom:12px">${esc((I.judulLampiran || 'PERSONIL KEGIATAN').toUpperCase())}</div><table style="width:100%">${I.lampiran.map(r => `<tr><td ${T.replace('"', '"width:34%;')}>${esc(r.peran)}</td><td ${T}>:</td><td ${T}>${esc(r.nama)}</td></tr>`).join('')}</table></div>`;
   return h;
 }
@@ -190,17 +191,15 @@ async function dkCetak(id) {
 }
 async function dkCetakGo(e) {
   e.preventDefault(); const id = S.dkc; const c = cetakAmbil(); if (!c) return; const r = await call('getDokumenRinci', id); if (!r) return; const x = r.data;
-  if (c.tte && !x.Nomor) return toast('Ambil nomor surat terlebih dahulu sebelum diajukan untuk disahkan.', 'warning');
-  if (c.tte && x.Terkunci) return toast('Dokumen ini sudah diajukan atau disahkan.', 'warning');
   window.__kopS = x.Isi.kopHtml || ''; closeModal(); const isi = dkBangun(x, c);
-  await cetakAtauTte(c, x.Judul, x.Jenis === 'SK' ? 'Surat Keputusan' : x.Jenis === 'Surat' ? 'Surat' : 'Nota Dinas', true, isi, { Nomor: x.Nomor, Ref: 'dok:' + id, sesudah: async t => { await call('kaitkanTteDokumen', id, t.ID); } });
+  await cetakBuka(x.Judul, isi, true);
 }
 
 // ── Editor Word: isi nota dinas, surat bebas, dan lampiran teks SK ──
 const RT_CSS = '<style>.rt{font-size:12pt;line-height:1.5;text-align:left}.rt p{margin:0 0 8px}.rt td,.rt th{text-align:left;vertical-align:top;padding:3px 5px}.rt table{margin:4px 0}.rt ul,.rt ol{margin:0 0 8px;padding-left:28px}</style>';
 const rtBlok = h => RT_CSS + '<div class="rt">' + RTE.bersih(h) + '</div>';
 const DK_TOKEN_SURAT = ['nomor', 'tanggal', 'tahun'];
-function dkMountNota() { const I = S.dk.isi; const awal = I.isiHtml || ((I.paragraf || []).map(p => '<p style="text-align:justify;text-indent:28px">' + esc(p).replace(/\n/g, '<br>') + '</p>').join('') + (I.penutup ? '<p style="text-align:justify;text-indent:28px">' + esc(I.penutup) + '</p>' : '')); S.dkr = RTE.mount('dkrte', { html: awal, minTinggi: '300px', tinggi: '70vh' }); }
+function dkMountNota() { const I = S.dk.isi; const awal = I.isiHtml || ((I.paragraf || []).map(p => '<p style="text-align:justify;text-indent:28px">' + esc(p).replace(/\n/g, '<br>') + '</p>').join('') ); S.dkr = RTE.mount('dkrte', { html: awal, minTinggi: '300px', tinggi: '70vh' }); }
 function dkFormSurat() {
   const I = S.dk.isi, sel = (id, L, v) => `<select id="${id}" class="form-select">${L.map(o => `<option ${String(v) === String(o) ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
   return `<div class="col-12"><div class="card-x" style="padding:10px"><div class="row g-2 align-items-end"><div class="col-6 col-md-2"><label class="lbl small" for="dskw">Kertas</label>${sel('dskw', ['A4', 'F4'], I.kertas)}</div><div class="col-6 col-md-2"><label class="lbl small" for="dsmg">Margin</label><select id="dsmg" class="form-select">${[['normal', 'Normal'], ['sempit', 'Sempit'], ['lebar', 'Lebar']].map(o => `<option value="${o[0]}" ${I.margin === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div><div class="col-6 col-md-3"><label class="lbl small" for="dsfn">Font dasar</label>${sel('dsfn', ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Courier New', 'Bookman Old Style'], I.font)}</div><div class="col-6 col-md-2"><label class="lbl small" for="dsuk">Ukuran (pt)</label>${sel('dsuk', [10, 11, 12, 13, 14], I.ukuran)}</div><div class="col-12 col-md-3"><label class="chk"><input type="checkbox" id="dskop" ${I.kop !== false ? 'checked' : ''} onchange="dkKopToggle()"> Cetak dengan kop surat</label></div></div>
